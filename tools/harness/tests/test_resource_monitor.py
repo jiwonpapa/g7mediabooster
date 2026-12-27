@@ -59,16 +59,32 @@ class ResourceMonitorTest(unittest.TestCase):
             root = Path(temporary)
             ready = root / "descendant-ready"
             marker = root / "descendant-survived"
+            release = root / "release-descendant"
+            await_release = f"while not pathlib.Path({str(release)!r}).exists(): time.sleep(.01)"
             child = (
                 "import pathlib,signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);"
-                f"pathlib.Path({str(ready)!r}).write_text('ready');time.sleep(.3);"
+                f"pathlib.Path({str(ready)!r}).write_text('ready');"
+                f"exec({await_release!r});"
                 f"pathlib.Path({str(marker)!r}).write_text('unsafe')"
             )
             parent = (
                 "import subprocess,sys,time;"
                 "subprocess.Popen([sys.executable,'-c',sys.argv[1]]);time.sleep(2)"
             )
-            with self.assertRaisesRegex(ResourceLimitError, "exceeded"):
+            clock = time.monotonic
+
+            def ready_rss(_pid: int) -> int:
+                deadline = clock() + 5
+                while not ready.exists() and clock() < deadline:
+                    time.sleep(0.01)
+                self.assertTrue(ready.exists(), "child startup exceeded 5s")
+                return 10
+
+            with (
+                patch("tools.harness.g7mb_harness.resource_monitor.time.monotonic",
+                      side_effect=lambda: 1.0 if ready.exists() else 0.0),
+                self.assertRaisesRegex(ResourceLimitError, "exceeded"),
+            ):
                 run_monitored(
                     [sys.executable, "-c", parent, child],
                     cwd=root,
@@ -76,9 +92,10 @@ class ResourceMonitorTest(unittest.TestCase):
                     timeout_seconds=0.15,
                     max_rss_kib=1_000_000,
                     sample_seconds=0.01,
-                    rss_reader=lambda _pid: 10,
+                    rss_reader=ready_rss,
                 )
             self.assertTrue(ready.exists())
+            release.touch()
             time.sleep(0.35)
             self.assertFalse(marker.exists())
 

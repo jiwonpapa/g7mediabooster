@@ -1,12 +1,18 @@
 name: server-release
 
 on:
-  push:
-    tags:
-      - "server-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated server-vX.Y.Z tag
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
 
 jobs:
   release:
@@ -17,6 +23,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag }}
       - name: Install native and archive dependencies
         run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
@@ -26,8 +33,8 @@ jobs:
           jq ripgrep unzip zip
       - name: Validate server tag
         run: |
-          test "$(git cat-file -t "$GITHUB_REF_NAME")" = "tag"
-          python3 -m tools.harness.g7mb_harness release-policy --tag "$GITHUB_REF_NAME"
+          test "$(git cat-file -t "$RELEASE_TAG")" = "tag"
+          python3 -m tools.harness.g7mb_harness release-policy --tag "$RELEASE_TAG"
           version="$(awk '
             $0 == "[workspace.package]" { package = 1; next }
             package && /^\[/ { exit }
@@ -39,8 +46,16 @@ jobs:
               exit
             }
           ' Cargo.toml)"
-          test "$GITHUB_REF_NAME" = "server-v$version"
-      - name: Run code, contract, and native gates
+          test "$RELEASE_TAG" = "server-v$version"
+      - name: Install isolated local gate tools
+        # Same pinned tools as the local gate, isolated from runner Python.
+        # Install is separate so no Git hooks or remote Actions are invoked here.
+        # GITHUB_PATH applies to subsequent steps.
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -e './tools/harness[dev]'
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Run mandatory local and native gates
         run: |
           cargo xtask ci
           cargo xtask native-smoke
@@ -50,15 +65,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#server-v}"
-          python3 -m tools.harness.g7mb_harness release-notes "$GITHUB_REF_NAME" \
+          version="${RELEASE_TAG#server-v}"
+          python3 -m tools.harness.g7mb_harness release-notes "$RELEASE_TAG" \
             > "$RUNNER_TEMP/release-notes.md"
           status="$(jq -er '.release_status' deploy/official-features-v1.json)"
           release_flags=()
           if test "$status" = "candidate"; then
             release_flags+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$RELEASE_TAG" \
             output/releases/g7mediabooster-server-"$version"-linux-*.tar.gz \
             output/releases/g7mediabooster-server-"$version"-linux-*.tar.gz.sha256 \
             --verify-tag \

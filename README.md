@@ -80,6 +80,12 @@ ACL, Object Lock, replication, inventory, IAM/STS, SSE-KMS는 공식 지원 기�
 
 ## 빠른 확인
 
+GitHub push·PR 자동 CI와 태그·예약 자동 실행을 사용하지 않습니다. 개발 checkout에서는
+먼저 `python3 scripts/local_verify.py install`로 격리 개발 도구와 pre-commit·pre-push 훅을
+등록합니다. `python3 scripts/local_verify.py`가 필수 로컬 게이트이며 검사 실패는 커밋·푸시에
+전파됩니다. 기존 전역 용량 검사 훅도 유지합니다. 수동 릴리스·Linux 추가 인수 경로는
+[로컬 검증 안내](docs/LOCAL_VERIFICATION.md)를 따릅니다.
+
 실행 가능한 코드와 코드에서 생성한 계약이 최종 정본입니다. Rust 공개 API의 의미와 제한은
 소스 안의 rustdoc에 두며, 수기 Markdown은 설명용 snapshot으로만 유지합니다.
 

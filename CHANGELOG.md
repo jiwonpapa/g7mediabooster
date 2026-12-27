@@ -15,6 +15,7 @@
 
 ### Changed
 
+- 자동 push·PR·예약 Actions를 제거하고 로컬 pre-commit·pre-push 검증과 명시적 태그 입력 기반 수동 릴리스로 전환했습니다.
 - 서버 관리자의 libvips·FFmpeg 사전 설치를 권장하는 안내와 G7 모듈의 별도 설치·연결·해제 절차를 정리했습니다. Rust 이미지 폴백은 미구현으로 명시했습니다.
 - 인프라 하네스의 주 구현을 Python으로 옮기고 빌드·coverage 산출물 정리를 자동화했습니다.
 - 기능별 구현·검증·공개 상태를 단일 manifest로 정본화하고 릴리스에서 동일하게 검증합니다.
@@ -22,6 +23,7 @@
 
 ### Fixed
 
+- macOS 27에서 Rust 1.96의 host proc-macro post-strip이 LINKEDIT 정렬을 깨뜨리던 로컬 검증 오류를 수정하고 native 로더 회귀를 추가했습니다.
 - 공개 registry 접근이 막힌 MinIO 검증 fixture를 공식 소스 commit·체크섬·Go image digest 기반 빌드로 교체했습니다.
 - 서버 설치 안내에 남아 있던 과거 G7 core patch 필수 지시를 제거했습니다.
 - coverage가 측정하지 않던 공개 썸네일 router·서명·redirect 분기를 lib 단위 회귀로 추가했습니다.

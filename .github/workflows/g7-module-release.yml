@@ -1,12 +1,18 @@
 name: g7-module-release
 
 on:
-  push:
-    tags:
-      - "g7-module-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated g7-module-vX.Y.Z tag
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
 
 jobs:
   release:
@@ -17,17 +23,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag }}
       - name: Validate tag and release policy
         run: |
-          test "$(git cat-file -t "$GITHUB_REF_NAME")" = "tag"
-          python3 -m tools.harness.g7mb_harness release-policy --tag "$GITHUB_REF_NAME"
+          test "$(git cat-file -t "$RELEASE_TAG")" = "tag"
+          python3 -m tools.harness.g7mb_harness release-policy --tag "$RELEASE_TAG"
           python3 -m tools.harness.g7mb_harness feature-status
           # shellcheck disable=SC2016
           version="$(php -r '
             $manifest = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
             echo $manifest["version"] ?? "";
           ' adapters/gnuboard7/jiwonpapa-g7mediabooster/module.json)"
-          test "$GITHUB_REF_NAME" = "g7-module-v$version"
+          test "$RELEASE_TAG" = "g7-module-v$version"
           # shellcheck disable=SC2016
           php -r '
             $features = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
@@ -61,8 +68,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # shellcheck disable=SC2016
-          version="${GITHUB_REF_NAME#g7-module-v}"
-          python3 -m tools.harness.g7mb_harness release-notes "$GITHUB_REF_NAME" \
+          version="${RELEASE_TAG#g7-module-v}"
+          python3 -m tools.harness.g7mb_harness release-notes "$RELEASE_TAG" \
             > "$RUNNER_TEMP/release-notes.md"
           release_flags=()
           # shellcheck disable=SC2016
@@ -73,7 +80,7 @@ jobs:
           if test "$status" = "candidate"; then
             release_flags+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$RELEASE_TAG" \
             "output/releases/jiwonpapa-g7mediabooster-$version.zip" \
             "output/releases/jiwonpapa-g7mediabooster-$version.zip.sha256" \
             "output/releases/jiwonpapa-g7mediabooster-$version.tar.gz" \

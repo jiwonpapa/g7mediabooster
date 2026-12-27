@@ -1,0 +1,18 @@
+{
+  "repository": "jiwonpapa/g7mediabooster",
+  "baseline": "8e5d2c0bbd4fbbcef35880e43fcb733be6bdb177",
+  "status": "VERIFIED_LOCAL",
+  "hooks": "pre-commit and pre-push registered; global codex-push-hygiene preserved",
+  "environment": "isolated .venv with existing pinned tools/harness[dev] installed",
+  "policy_regressions": "8 PASS: normal, automatic events, duplicate/new YAML, missing hook, missing release verification, actual Git config missing event, host strip policy and actual native proc-macro load",
+  "existing_unit_tests": "38 PASS after ready/release barrier synchronization fix; Ruff and Mypy PASS",
+  "full_hook": "PASS cargo xtask ci: default/all-feature Clippy, workspace tests, rustdoc, OpenAPI, offline setup, preflight refusal, benchmark compile",
+  "resolved_blocker": "Rust #157750: keep debug=false but disable post-strip for dev/test dependencies and release host build tools; runtime release strip policy unchanged",
+  "alternatives": "default and desktop-linux Docker sockets both absent; ld-classic and ld64.lld unavailable",
+  "remote_actions_releases_deployments": "NOT_RUN",
+  "remote_ci_workflow": "ci.yml id 313684637: disabled_manually after ADMIN access, unprotected branch and empty inherited rulesets confirmed",
+  "main_checkout_failure_propagation": "git hook run pre-commit exits nonzero because preserved old checkout lacks new gate script; no bypass",
+  "commit_push": "See Git history and final remote SHA verification; no release or deployment",
+  "original_dirty_checkout": "PRESERVED",
+  "worktree": "locked and attached; cleanup requires primary cwd, committed ancestry and actual attachment proof"
+}
