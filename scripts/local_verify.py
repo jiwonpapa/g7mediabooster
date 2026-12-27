@@ -82,6 +82,7 @@ def main():
     run("python3", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_*.py")
     run("git", "diff", "--check")
     run("cargo", "xtask", "ci")
+    policy()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Normal and refusal regressions for manual workflows and required Git hooks."""
 
 import importlib.util
+import os
 import pathlib
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ SPEC = importlib.util.spec_from_file_location(
 GATE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(GATE)
 REAL_CHECK_OUTPUT = subprocess.check_output
+REAL_ROOT = GATE.ROOT
 
 
 class LocalPolicyTest(unittest.TestCase):
@@ -71,7 +73,12 @@ class LocalPolicyTest(unittest.TestCase):
             GATE.policy()
 
     def test_real_git_hook_configuration_and_missing_event(self):
-        subprocess.run(["git", "init", "--quiet", str(self.root)], check=True)
+        environment = {
+            key: value for key, value in os.environ.items() if not key.startswith("GIT_")
+        }
+        snapshot_command = ["git", "-C", str(REAL_ROOT), "config", "--local", "--list"]
+        before = REAL_CHECK_OUTPUT(snapshot_command, env=environment)
+        subprocess.run(["git", "init", "--quiet", str(self.root)], check=True, env=environment)
         for event in ("pre-commit", "pre-push"):
             for field, value in (("event", event), ("command", GATE.COMMAND)):
                 subprocess.run(
@@ -85,8 +92,13 @@ class LocalPolicyTest(unittest.TestCase):
                         value,
                     ],
                     check=True,
+                    env=environment,
                 )
-        with patch.object(GATE.subprocess, "check_output", side_effect=REAL_CHECK_OUTPUT):
+
+        def isolated_output(*args, **kwargs):
+            return REAL_CHECK_OUTPUT(*args, **kwargs, env=environment)
+
+        with patch.object(GATE.subprocess, "check_output", side_effect=isolated_output):
             GATE.policy()
             subprocess.run(
                 [
@@ -99,9 +111,12 @@ class LocalPolicyTest(unittest.TestCase):
                     "hook.g7mb-pre-push.event",
                 ],
                 check=True,
+                env=environment,
             )
             with self.assertRaises(subprocess.CalledProcessError):
                 GATE.policy()
+        after = REAL_CHECK_OUTPUT(snapshot_command, env=environment)
+        self.assertTrue(before == after, "fixture changed the real repository configuration")
 
     def test_missing_release_tag_validation_is_rejected(self):
         path = self.root / ".github/workflows/server-release.yml"

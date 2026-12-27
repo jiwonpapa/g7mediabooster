@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- 실제 Git 훅 안에서도 임시 Git 회귀 fixture가 호출 저장소의 `GIT_*` 환경을 상속하지 않도록 격리하고 검사 종료 시 훅 연결을 재확인합니다.
 - macOS 27에서 Rust 1.96의 host proc-macro post-strip이 LINKEDIT 정렬을 깨뜨리던 로컬 검증 오류를 수정하고 native 로더 회귀를 추가했습니다.
 - 공개 registry 접근이 막힌 MinIO 검증 fixture를 공식 소스 commit·체크섬·Go image digest 기반 빌드로 교체했습니다.
 - 서버 설치 안내에 남아 있던 과거 G7 core patch 필수 지시를 제거했습니다.

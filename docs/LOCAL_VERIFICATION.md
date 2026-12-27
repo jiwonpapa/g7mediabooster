@@ -2,6 +2,7 @@
 
 개발 환경에서 `python3 scripts/local_verify.py install`로 격리 `.venv`에 고정 개발 도구를 설치하고 pre-commit·pre-push
 훅을 등록합니다. 전역 `codex-push-hygiene` 훅은 유지하며 덮어쓰지 않습니다.
+임시 Git 회귀 fixture는 `GIT_*` 환경을 제거하고 실제 저장소 설정 불변을 검사합니다.
 `python3 scripts/local_verify.py`는 workflow 수동화·훅 연결 회귀, 기존 하네스 회귀,
 릴리스 정책과 `cargo xtask ci`를 실행합니다. 필요한 개발 도구는
 `tools/harness/pyproject.toml`의 dev 버전으로 설치하며 누락 시 검증·커밋·푸시를 차단합니다.
